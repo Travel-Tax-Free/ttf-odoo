@@ -34,7 +34,7 @@ class res_partner(models.Model):
         return partner.test_tourist()
 
     def test_tourist(self):
-        if self.company_type != 'person':
+        if self.is_company:
             return self._generate_code(msg='Solo es posible realizar tax free a persona fisica')
         elif not self.name or len(self.name) < 3:
             return self._generate_code(msg='Nombre del turista incorrecto')

@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_travel_users,access_travel_users,travel.users,base.group_everyone,crud,
+access_taxfree_wizard_sendttf,taxfree.wizard.sendttf,taxfree.wizard.sendttf,base.group_everyone,crud,
+access_product_activity,product.activity,product.activity,base.group_everyone,r,

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # TraveltaxFree 2026
+import base64
 import logging
 
 from odoo import models, fields, exceptions, _
@@ -50,14 +51,14 @@ class account_move(models.Model):
         if 'code' in response and response['code'] == '0000':
             data = {'taxfree': response['number']}
 
-            attach = self.env['ir.config_parameter'].sudo().get_param('base.taxfree_attach')
+            attach = self.env['ir.config_parameter'].sudo().get_bool('base.taxfree_attach')
             if attach:
                 attachment = {
                     'name': response['number'] + ".pdf",
                     'type': 'binary',
                     'res_id': self.id,
                     'res_model': 'account.move',
-                    'datas': response['check'],
+                    'raw': base64.b64decode(response['check']),
                     'mimetype': 'application/pdf',
                 }
                 data['taxfree_id'] = self.env['ir.attachment'].create(attachment).id
