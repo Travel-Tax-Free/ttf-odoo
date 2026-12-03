@@ -3,13 +3,19 @@
 
     <t t-inherit="point_of_sale.ReceiptScreen" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('buttons')]/button[hasclass('print')]" position="after">
-            <button t-if="currentOrder.is_to_taxfree()"
+            <button t-if="currentOrder.get_taxfree_number()"
                     class="button print_taxfree btn btn-lg btn-secondary w-100 py-3 mt-2"
                     t-on-click="click_print_taxfree">
                 <i class="fa fa-print me-1" role="img"
                    aria-label="Print Taxfree Button"
                    title="Print Taxfree Button"/>
                 Imprimir Tax Free
+            </button>
+            <button t-elif="currentOrder.is_to_invoice()"
+                    class="button create_taxfree btn btn-lg btn-secondary w-100 py-3 mt-2"
+                    t-on-click="click_create_taxfree">
+                <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free" title="Crear Tax Free"/>
+                Crear Tax Free
             </button>
         </xpath>
     </t>

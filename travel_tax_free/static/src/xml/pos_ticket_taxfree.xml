@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//ReprintReceiptButton" position="after">
+            <button t-if="taxfreeAction === 'print'"
+                    class="control-button btn btn-light rounded-0 fw-bolder"
+                    t-on-click="click_print_taxfree">
+                <i class="fa fa-print me-1"/>Imprimir Tax Free
+            </button>
+            <button t-elif="taxfreeAction === 'create'"
+                    class="control-button btn btn-light rounded-0 fw-bolder"
+                    t-on-click="click_create_taxfree">
+                <i class="fa fa-suitcase me-1"/>Crear Tax Free
+            </button>
+        </xpath>
+    </t>
+
+</templates>

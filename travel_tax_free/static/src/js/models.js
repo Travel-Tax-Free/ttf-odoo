@@ -34,5 +34,7 @@ patch(Order.prototype, {
     init_from_JSON(json) {
         super.init_from_JSON(...arguments);
         this.to_taxfree = json.to_taxfree || false;
+        // Lo manda el servidor en los pedidos del listado (_export_for_ui).
+        this.taxfree_number = json.taxfree_number || this.taxfree_number || false;
     },
 });
