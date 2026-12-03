@@ -53,7 +53,7 @@ class TravelClient:
             if len(line.tax_ids) == 0:
                 continue
             check_line = {
-                "name": line.label,
+                "name": line.product_id.name if line.product_id else (line.name or ''),
                 "quantity": int(line.quantity),
                 "tax_percent": int(line.tax_ids[0].amount),
                 "total": line.price_total,
