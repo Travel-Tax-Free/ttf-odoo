@@ -607,3 +607,100 @@ class TestTravelTaxFree(AccountTestInvoicingCommon):
             with self.subTest(pais=code):
                 self.assertFalse(countries.search([('code', '=', code)]).aeat_allow)
         self.assertTrue(self.country_jp.aeat_allow)
+
+    # ------------------------------------------------------------------
+    # Listado de pedidos del TPV
+    # ------------------------------------------------------------------
+
+    def _pos_order(self, invoice=None, **vals):
+        """Pedido de TPV, enlazado a la factura dada si la hay."""
+        if not getattr(self, '_pos_session', None):
+            config = self.env['pos.config'].sudo().create({'name': 'TPV de prueba'})
+            self._pos_session = self.env['pos.session'].sudo().create({'config_id': config.id})
+        return self.env['pos.order'].sudo().create({
+            'session_id': self._pos_session.id,
+            'company_id': self._pos_session.config_id.company_id.id,
+            'pos_reference': 'Pedido 00001-001-0001',
+            'amount_tax': 0.0,
+            'amount_total': 0.0,
+            'amount_paid': 0.0,
+            'amount_return': 0.0,
+            'account_move': invoice.id if invoice else False,
+            **vals,
+        })
+
+    ## TEST 28: Número de tax free en el listado de pedidos
+    #El pedido expone en taxfree_number el número de tax free de su factura (el TPV lo carga con el resto de campos), o False si no lo tiene
+    def test_28_numero_taxfree_en_listado(self):
+        with self.subTest(caso='con tax free'):
+            invoice = self._create_taxfree_invoice()
+            self._alta(invoice)
+            order = self._pos_order(invoice)
+            self.assertEqual(order.taxfree_number, 'TF-0001')
+            [data] = order.read(['taxfree_number'])
+            self.assertEqual(data['taxfree_number'], 'TF-0001')
+
+        with self.subTest(caso='facturado sin tax free'):
+            self.assertFalse(self._pos_order(self._create_taxfree_invoice()).taxfree_number)
+
+        with self.subTest(caso='sin factura'):
+            self.assertFalse(self._pos_order().taxfree_number)
+
+    ## TEST 29: Crear tax free desde el TPV
+    #Con factura crea el tax free; sin factura y con un turista rechazado devuelve el error sin facturar; con un id inexistente, 404
+    def test_29_crear_taxfree_desde_tpv(self):
+        Order = self.env['pos.order']
+
+        with self.subTest(caso='ya facturado'):
+            invoice = self._create_taxfree_invoice()
+            order = self._pos_order(invoice)
+            with self._mock_api({'number': 'TF-0001', 'check': PDF}):
+                result = Order.create_taxfree_from_pos(order.id)
+            self.assertEqual(result['code'], '0000', result)
+            self.assertEqual(invoice.taxfree, 'TF-0001')
+            self.assertTrue(order.x_tax_free)
+
+        with self.subTest(caso='sin factura, turista rechazado'):
+            bad_tourist = self.env['res.partner'].create(self._tourist_vals(passport='AB'))
+            order = self._pos_order(partner_id=bad_tourist.id)
+            with self._mock_api() as mock:
+                result = Order.create_taxfree_from_pos(order.id)
+            self.assertEqual(result['code'], '9587')
+            self.assertFalse(order.account_move)
+            mock.assert_not_called()
+
+        with self.subTest(caso='inexistente'):
+            self.assertEqual(Order.create_taxfree_from_pos(ID_INEXISTENTE)['code'], '404')
+
+    ## TEST 30: PDF del tax free para reimprimir
+    #Devuelve número y PDF si se guardó como adjunto; sin adjunto, el número sin PDF; sin tax free, nada
+    def test_30_pdf_para_reimprimir(self):
+        Order = self.env['pos.order']
+        cases = [
+            ('con adjunto', 'True', True, {'number': 'TF-0001', 'pdf': PDF}),
+            ('sin adjunto', False, True, {'number': 'TF-0001', 'pdf': False}),
+            ('sin tax free', 'True', False, {'number': False, 'pdf': False}),
+        ]
+        for case, attach, alta, expected in cases:
+            with self.subTest(caso=case):
+                self._set_param('base.taxfree_attach', attach)
+                invoice = self._create_taxfree_invoice()
+                if alta:
+                    self._alta(invoice)
+                self.assertEqual(Order.get_taxfree_pdf(self._pos_order(invoice).id), expected)
+
+    ## TEST 31: Un solo tax free por factura
+    #Si la factura ya tiene tax free (segunda pulsación, alta automática del TPV en curso...), devuelve ese sin volver a llamar a la API
+    def test_31_no_repite_alta(self):
+        Order = self.env['pos.order']
+        for case, attach, pdf in [('con adjunto', 'True', PDF), ('sin adjunto', False, False)]:
+            with self.subTest(caso=case):
+                self._set_param('base.taxfree_attach', attach)
+                invoice = self._create_taxfree_invoice()
+                self._alta(invoice)
+                order = self._pos_order(invoice)
+                with self._mock_api({'number': 'TF-0002', 'check': PDF}) as mock:
+                    result = Order.create_taxfree_from_pos(order.id)
+                mock.assert_not_called()
+                self.assertEqual(result, {'code': '0000', 'number': 'TF-0001', 'check': pdf})
+                self.assertEqual(invoice.taxfree, 'TF-0001')

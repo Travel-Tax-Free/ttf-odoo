@@ -10,6 +10,8 @@ patch(PosOrder.prototype, {
         this.taxfree_pdf    = this.taxfree_pdf    || false;
         this.taxfree_number = this.taxfree_number || false;
         this.error_taxfree  = this.error_taxfree  || false;
+        // Hay un alta de tax free en curso: no se ofrece crearlo otra vez.
+        this.taxfree_pending = false;
     },
 
     // Evitar que al asignar cliente se aplique posición fiscal y elimine el IVA

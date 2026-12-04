@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- Mismo formato que los botones de Odoo 19 de esta zona (Factura, Recibo) -->
+    <t t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//InvoiceButton" position="after">
+            <button t-if="this.taxfreeAction === 'print'"
+                    class="control-button btn btn-secondary btn-lg lh-lg flex-grow-1 flex-shrink-1"
+                    t-on-click="() => this.click_print_taxfree()">
+                <!-- text-nowrap evita que "Tax Free" se parta: baja entero debajo del icono -->
+                <i class="fa fa-print me-1"/>
+                <span class="text-nowrap">Tax Free</span>
+            </button>
+            <button t-elif="this.taxfreeAction === 'create'"
+                    class="control-button btn btn-secondary btn-lg lh-lg flex-grow-1 flex-shrink-1"
+                    t-on-click="() => this.click_create_taxfree()">
+                <!-- Siempre en tres líneas, sea cual sea el ancho del botón:
+                     icono, "Crear" y "Tax Free" (que no se parte) -->
+                <i class="fa fa-suitcase me-1"/>
+                <span class="d-block">Crear</span>
+                <span class="d-block text-nowrap">Tax Free</span>
+            </button>
+        </xpath>
+    </t>
+
+</templates>

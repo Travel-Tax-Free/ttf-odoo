@@ -1,15 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
 
+    <!--
+        Pantalla del recibo: "Imprimir Tax Free" si el pedido lo tiene y "Crear
+        Tax Free" si está facturado sin él (también si el alta al cobrar falló).
+        Mientras se crea (order.taxfree_pending) no se ofrece crearlo otra vez.
+    -->
     <t t-inherit="point_of_sale.ReceiptScreen" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('receipt-options')]/div[hasclass('d-flex') and hasclass('gap-1')]" position="after">
-            <div t-if="currentOrder.is_to_taxfree()" class="d-flex gap-1">
+            <div t-if="currentOrder.get_taxfree_number()" class="d-flex gap-1">
                 <button class="button print_taxfree btn btn-lg btn-secondary w-100 py-3"
                         t-on-click="click_print_taxfree">
                     <i class="fa fa-print me-1" role="img"
                        aria-label="Print Taxfree Button"
                        title="Print Taxfree Button"/>
                     Imprimir Tax Free
+                </button>
+            </div>
+            <div t-elif="currentOrder.isToInvoice() and !currentOrder.taxfree_pending" class="d-flex gap-1">
+                <button class="button create_taxfree btn btn-lg btn-secondary w-100 py-3"
+                        t-on-click="click_create_taxfree">
+                    <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free" title="Crear Tax Free"/>
+                    Crear Tax Free
                 </button>
             </div>
         </xpath>

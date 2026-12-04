@@ -4,6 +4,7 @@ import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment
 import { patch } from "@web/core/utils/patch";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
+import { createTaxfree } from "@travel_tax_free/js/taxfree_utils";
 
 patch(PaymentScreen.prototype, {
     async validateOrder(isForceValidate) {
@@ -37,40 +38,11 @@ patch(PaymentScreen.prototype, {
         // Guardar pedido + factura y navegar al recibo
         await super.validateOrder(...arguments);
 
-        // Generar Tax Free
+        // Generar Tax Free. Ya se ve el recibo: hasta que conteste Travel Tax
+        // Free (puede tardar varios segundos) se bloquea la pantalla y el recibo
+        // no ofrece "Crear Tax Free", para no pedir el mismo dos veces.
         if (isTaxFree) {
-            const orm = this.env.services.orm;
-            let res = null;
-
-            try {
-                const orderId = (order.id && typeof order.id === "number" && order.id > 0)
-                    ? order.id
-                    : null;
-
-                res = orderId
-                    ? await orm.call("pos.order", "generate_taxfree_from_order_id", [orderId])
-                    : await orm.call("pos.order", "generate_taxfree_from_order_name", [order.name]);
-
-            } catch (e) {
-                res = { code: "EXCEPTION", msg: e.message || "Error de comunicación con el servidor Tax Free." };
-            }
-
-            if (res && res.code === "0000") {
-                order.set_taxfree_pdf(res.check);
-                order.set_taxfree_number(res.number);
-            } else {
-                const errorMsg = (res && res.msg)
-                    ? String(res.msg).replace(/^'+|'+$/g, "").trim()
-                    : "Error desconocido.";
-
-                order.error_taxfree = errorMsg;
-
-                // Mostrar el error directamente al pasar a la siguiente pantalla
-                this.pos.dialog.add(AlertDialog, {
-                    title: _t("Error Tax Free"),
-                    body: _t("Ha ocurrido un problema al crear el taxfree, por favor contacte con Travel Tax Free. Error: ") + errorMsg,
-                });
-            }
+            await createTaxfree(this.env, order, { download: false, invoice: false });
         }
     },
 

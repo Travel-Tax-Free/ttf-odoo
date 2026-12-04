@@ -44,7 +44,21 @@ class account_move(models.Model):
                 )
         return self._generate_code()
 
+    def _taxfree_pdf(self):
+        """PDF del tax free en base64, o False si no se guardó como adjunto."""
+        pdf = self.taxfree_id.datas
+        return pdf.decode() if pdf else False
+
     def generate_taxfree_from_invoice(self, pos=False):
+        # Una sola alta por factura aunque lleguen dos peticiones a la vez. La
+        # segunda espera aquí a que acabe la primera; al confirmarse esta,
+        # PostgreSQL aborta la segunda por concurrencia, Odoo la reintenta y ya
+        # ve el tax free creado.
+        self.env.cr.execute('SELECT id FROM account_move WHERE id = %s FOR UPDATE', [self.id])
+        self.invalidate_recordset(['taxfree', 'taxfree_id'])
+        if self.taxfree:
+            return {'code': '0000', 'number': self.taxfree, 'check': self._taxfree_pdf()}
+
         response = TravelClient(self.env).generate_taxfree(self)
 
         if 'code' in response and response['code'] == '0000':
