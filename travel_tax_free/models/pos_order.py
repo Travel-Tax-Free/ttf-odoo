@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # TraveltaxFree 2026
+import base64
 import logging
 import time
 
@@ -13,6 +14,14 @@ class pos_order(models.Model):
     _inherit = "pos.order"
 
     x_tax_free = fields.Boolean(string="Tax free")
+    # El TPV carga todos los campos del pedido: con este, el listado de pedidos
+    # sabe si ya tiene tax free para no ofrecer crearlo otra vez.
+    taxfree_number = fields.Char(string="Número tax free", compute='_compute_taxfree_number')
+
+    @api.depends('account_move.taxfree')
+    def _compute_taxfree_number(self):
+        for order in self:
+            order.taxfree_number = order.account_move.taxfree or False
 
     def generate_taxfree_from_order(self, pos=True):
         self.ensure_one()
@@ -56,6 +65,30 @@ class pos_order(models.Model):
         if not order.exists():
             return {'code': '404', 'msg': 'Pedido con id {} no encontrado'.format(order_id)}
         return order.generate_taxfree_from_order()
+
+    @api.model
+    def create_taxfree_from_pos(self, order_id):
+        """Tax free de un pedido ya pagado, desde el TPV: si el pedido no está
+        facturado, valida el turista y lo factura antes de crear el tax free."""
+        order = self.browse(order_id).exists()
+        if order and not order.account_move:
+            check = order.partner_id.test_tourist()
+            if check['code'] != '0000':
+                return check
+            order.action_pos_order_invoice()
+        return self.generate_taxfree_from_order_id(order_id)
+
+    @api.model
+    def get_taxfree_pdf(self, order_id):
+        """Número y PDF del tax free del pedido. El PDF solo existe si se guardó
+        como adjunto (Ajustes, "Adjuntar documento")."""
+        invoice = self.browse(order_id).exists().account_move
+        # En Odoo 20 el adjunto no tiene datas: el contenido está en raw.
+        pdf = invoice.taxfree_id.raw
+        return {
+            'number': invoice.taxfree or False,
+            'pdf': base64.b64encode(pdf).decode() if pdf else False,
+        }
 
     @api.model
     def generate_taxfree_from_order_name(self, order_name):

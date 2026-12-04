@@ -1,27 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
 
+    <!--
+        Botón del tax free tras el pago:
+        - "Imprimir Tax Free" si el pedido ya lo tiene.
+        - "Generando Tax Free…" (desactivado) mientras se crea; en un pedido tax
+          free también antes de que arranque el alta automática, mientras no falle.
+        - "Crear Tax Free" si está facturado sin él (también si el alta automática falló).
+    -->
     <t t-inherit="point_of_sale.FeedbackScreen" t-inherit-mode="extension">
         <!-- Pantalla ancha -->
         <xpath expr="//div[hasclass('desktop-format')]/button[hasclass('print-ticket-button')]" position="after">
-            <button t-if="this.currentOrder.is_to_taxfree()"
-                    t-att-disabled="this.loading() or this.taxfreePending()"
+            <button t-if="this.currentOrder.get_taxfree_number()"
+                    t-att-disabled="this.loading()"
                     class="print-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3"
                     t-on-click.stop="() => this.click_print_taxfree()">
                 <i class="oi me-1" data-icon="print" role="img" aria-label="Imprimir Tax Free"/>
-                <t t-if="this.taxfreePending()">Generando Tax Free…</t>
-                <t t-else="">Imprimir Tax Free</t>
+                Imprimir Tax Free
+            </button>
+            <button t-elif="this.taxfreeBusy or (this.currentOrder.is_to_taxfree() and !this.currentOrder.error_taxfree)"
+                    disabled="disabled"
+                    class="print-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3">
+                <i class="oi me-1" data-icon="print" role="img" aria-label="Generando Tax Free"/>
+                Generando Tax Free…
+            </button>
+            <button t-elif="this.currentOrder.isToInvoice()"
+                    t-att-disabled="this.loading()"
+                    class="create-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3"
+                    t-on-click.stop="() => this.click_create_taxfree()">
+                <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free"/>
+                Crear Tax Free
             </button>
         </xpath>
         <!-- Pantalla estrecha -->
         <xpath expr="//div[hasclass('mobile-format')]//button[hasclass('print-ticket-button')]" position="after">
-            <button t-if="this.currentOrder.is_to_taxfree()"
-                    t-att-disabled="this.loading() or this.taxfreePending()"
+            <button t-if="this.currentOrder.get_taxfree_number()"
+                    t-att-disabled="this.loading()"
                     class="print-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50"
                     t-on-click.stop="() => this.click_print_taxfree()">
                 <i class="oi me-1" data-icon="print" role="img" aria-label="Imprimir Tax Free"/>
-                <t t-if="this.taxfreePending()">Generando Tax Free…</t>
-                <t t-else="">Imprimir Tax Free</t>
+                Imprimir Tax Free
+            </button>
+            <button t-elif="this.taxfreeBusy or (this.currentOrder.is_to_taxfree() and !this.currentOrder.error_taxfree)"
+                    disabled="disabled"
+                    class="print-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50">
+                <i class="oi me-1" data-icon="print" role="img" aria-label="Generando Tax Free"/>
+                Generando Tax Free…
+            </button>
+            <button t-elif="this.currentOrder.isToInvoice()"
+                    t-att-disabled="this.loading()"
+                    class="create-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50"
+                    t-on-click.stop="() => this.click_create_taxfree()">
+                <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free"/>
+                Crear Tax Free
             </button>
         </xpath>
     </t>

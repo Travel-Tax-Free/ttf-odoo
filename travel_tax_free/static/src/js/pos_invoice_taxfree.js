@@ -74,6 +74,9 @@ patch(OrderPaymentValidation.prototype, {
         const orm = this.pos.env.services.orm;
         let res = null;
 
+        // Mientras dura, ni el listado de pedidos ni la pantalla siguiente
+        // ofrecen "Crear Tax Free", para no pedir el mismo dos veces.
+        order.taxfree_pending = true;
         try {
             const orderId = (order.id && typeof order.id === "number" && order.id > 0)
                 ? order.id
@@ -85,6 +88,8 @@ patch(OrderPaymentValidation.prototype, {
 
         } catch (e) {
             res = { code: "EXCEPTION", msg: e.message || "Error de comunicación con el servidor Tax Free." };
+        } finally {
+            order.taxfree_pending = false;
         }
 
         if (res && res.code === "0000") {
