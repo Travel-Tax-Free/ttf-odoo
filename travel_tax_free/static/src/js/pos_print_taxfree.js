@@ -1,16 +1,45 @@
 /** @odoo-module **/
 
-import { ReceiptScreen } from "@point_of_sale/app/screens/receipt_screen/receipt_screen";
+import { signal } from "@odoo/owl";
+import { FeedbackScreen } from "@point_of_sale/app/screens/feedback_screen/feedback_screen";
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
-patch(ReceiptScreen.prototype, {
-    // ELIMINADO: get currentOrder() NO debe sobreescribirse.
-    // El getter nativo de Odoo 19 ya funciona correctamente:
-    // this.pos.models["pos.order"].getBy("uuid", this.props.orderUuid)
+// En Odoo 20 la pantalla que sigue al pago es FeedbackScreen (no hay ReceiptScreen).
+patch(FeedbackScreen.prototype, {
+    setup() {
+        super.setup(...arguments);
+        // true mientras se está creando el tax free del pedido
+        this.taxfreePending = signal(false);
+    },
+
+    // El alta del tax free arranca al acabar la validación y no se espera:
+    // el botón "Imprimir Tax Free" queda desactivado hasta que termina.
+    async _afterWaitFinished() {
+        await super._afterWaitFinished(...arguments);
+        const promise = this.currentOrder?.taxfree_promise;
+        if (promise && !this.currentOrder.get_taxfree_number() && !this.currentOrder.error_taxfree) {
+            this.taxfreePending.set(true);
+            try {
+                await promise;
+            } finally {
+                this.taxfreePending.set(false);
+            }
+        }
+    },
+
+    // Con impresión automática la pantalla pasa sola al siguiente pedido. En los
+    // pedidos tax free se espera a "Continuar" para no perder el botón.
+    get isAutoSkip() {
+        if (this.currentOrder?.is_to_taxfree()) {
+            return false;
+        }
+        return super.isAutoSkip;
+    },
 
     async click_print_taxfree() {
+        this.stopAutomaticSkip();
         const order = this.currentOrder;
         if (!order) return;
 

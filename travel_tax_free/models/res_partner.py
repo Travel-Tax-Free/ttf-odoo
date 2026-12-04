@@ -23,6 +23,14 @@ class res_partner(models.Model):
         if self.same_country:
             self.passport_country_id = False
 
+    def action_open_partner_view(self):
+        # El TPV de Odoo 20 abre point_of_sale.view_partner_form_pos_ui, que no hereda de
+        # base.view_partner_form. Se abre el formulario de contacto completo, como en Odoo 19,
+        # para que salgan los campos del turista y el lector MRZ.
+        action = super().action_open_partner_view()
+        action['views'] = [(self.env.ref('base.view_partner_form').id, 'form')]
+        return action
+
     def _generate_code(self, msg=None):
         return Utils.generate_code(error='9587', msg=msg)
 
@@ -34,7 +42,7 @@ class res_partner(models.Model):
         return partner.test_tourist()
 
     def test_tourist(self):
-        if self.company_type != 'person':
+        if self.is_company:
             return self._generate_code(msg='Solo es posible realizar tax free a persona fisica')
         elif not self.name or len(self.name) < 3:
             return self._generate_code(msg='Nombre del turista incorrecto')

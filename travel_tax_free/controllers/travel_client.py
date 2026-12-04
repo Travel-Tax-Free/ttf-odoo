@@ -12,14 +12,14 @@ class TravelClient:
         self.env = env
         self.url = (
             'https://ws-es.traveltaxfree.com'
-            if self.env['ir.config_parameter'].sudo().get_param('base.taxfree_url') == 'produccion'
+            if self.env['ir.config_parameter'].sudo().get_str('base.taxfree_url') == 'produccion'
             else 'https://demo-es.traveltaxfree.com'
         )
         self.format = (
-            self.env['ir.config_parameter'].sudo().get_param('base.taxfree_format')
+            self.env['ir.config_parameter'].sudo().get_str('base.taxfree_format', False)
             if not format else format
         )
-        self.serial = self.env['ir.config_parameter'].sudo().get_param('base.taxfree_serial')
+        self.serial = self.env['ir.config_parameter'].sudo().get_bool('base.taxfree_serial')
 
     def _get_shop_activity(self, invoice):
         """Actividad de las líneas cuyo producto no tiene: la del TPV del pedido y,
@@ -27,8 +27,8 @@ class TravelClient:
         pos_orders = invoice.pos_order_ids if hasattr(invoice, 'pos_order_ids') else False
         activity = pos_orders[0].config_id.taxfree_activity_id if pos_orders else self.env['product.activity']
         if not activity:
-            activity_id = self.env['ir.config_parameter'].sudo().get_param('base.taxfree_activity_id')
-            activity = self.env['product.activity'].browse(int(activity_id) if activity_id else []).exists()
+            activity_id = self.env['ir.config_parameter'].sudo().get_int('base.taxfree_activity_id')
+            activity = self.env['product.activity'].browse(activity_id or []).exists()
         return activity
 
     def generate_taxfree(self, invoice):
@@ -53,7 +53,7 @@ class TravelClient:
             if len(line.tax_ids) == 0:
                 continue
             check_line = {
-                "name": line.name,
+                "name": line.product_id.name if line.product_id else (line.name or ''),
                 "quantity": int(line.quantity),
                 "tax_percent": int(line.tax_ids[0].amount),
                 "total": line.price_total,

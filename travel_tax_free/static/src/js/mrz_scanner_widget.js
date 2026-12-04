@@ -1,8 +1,9 @@
 /** @odoo-module **/
 
-import { Component } from "@odoo/owl";
+import { Component, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 
 const { DateTime } = luxon;
 
@@ -81,7 +82,7 @@ function checkDigit(field, digit) {
 
 class MrzScannerWidget extends Component {
     static template = "travel_tax_free.MrzScannerWidget";
-    static props = ["record", "readonly", "*"];
+    props = useProps({ ...standardWidgetProps });
 
     setup() {
         this.orm = useService("orm");

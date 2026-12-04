@@ -16,7 +16,7 @@ Travel Tax Free Integration
     ],
     'data': [
     #    'security/groups.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/activity.xml',
         'data/data.xml',
         'views/res_partner_view.xml',

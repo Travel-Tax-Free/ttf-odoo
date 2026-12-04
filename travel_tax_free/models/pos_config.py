@@ -14,7 +14,7 @@ class pos_config(models.Model):
 
     def _compute_email_required(self):
         for rec in self:
-            rec.partner_email_required = self.env['ir.config_parameter'].sudo().get_param('base.taxfree_email_required')
+            rec.partner_email_required = self.env['ir.config_parameter'].sudo().get_bool('base.taxfree_email_required')
 
     # def _compute_experimental(self):
     #     for rec in self:

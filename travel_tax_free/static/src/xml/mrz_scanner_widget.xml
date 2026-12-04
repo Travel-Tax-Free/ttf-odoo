@@ -4,10 +4,10 @@
         <div class="ms-auto d-flex align-items-center">
             <button type="button"
                     class="btn btn-secondary"
-                    t-on-click="scan"
-                    t-att-disabled="props.readonly"
+                    t-on-click="this.scan"
+                    t-att-disabled="this.props.readonly"
                     title="Escanear pasaporte o QR Tax Free">
-                <i class="fa fa-qrcode me-1"/> Escanear pasaporte/QR
+                <i class="oi me-1" data-icon="qr_code"/> Escanear pasaporte/QR
             </button>
         </div>
     </t>
