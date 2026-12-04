@@ -6,7 +6,10 @@
             <button t-if="this.taxfreeAction === 'print'"
                     class="control-button btn btn-secondary btn-lg lh-lg flex-grow-1 flex-shrink-1"
                     t-on-click="() => this.click_print_taxfree()">
-                <i class="oi me-1" data-icon="print"/>Imprimir Tax Free
+                <!-- Como Factura y Recibo: icono y texto en línea; text-nowrap
+                     evita que "Tax Free" se parta, y así baja entero debajo del icono -->
+                <i class="oi me-1" data-icon="print"/>
+                <span class="text-nowrap">Tax Free</span>
             </button>
             <button t-elif="this.taxfreeAction === 'create'"
                     class="control-button btn btn-secondary btn-lg lh-lg flex-grow-1 flex-shrink-1"
