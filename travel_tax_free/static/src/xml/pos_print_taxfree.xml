@@ -2,58 +2,48 @@
 <templates id="template" xml:space="preserve">
 
     <!--
-        Botón del tax free tras el pago:
+        Botón del tax free tras el pago (FeedbackScreen):
         - "Imprimir Tax Free" si el pedido ya lo tiene.
         - "Generando Tax Free…" (desactivado) mientras se crea; en un pedido tax
           free también antes de que arranque el alta automática, mientras no falle.
         - "Crear Tax Free" si está facturado sin él (también si el alta automática falló).
+        Se llama desde los dos formatos de la pantalla; btnClass trae las clases de cada uno.
+        btnClass se define antes del t-call: en Odoo 20 un t-set dentro del t-call no llega a la subplantilla.
     -->
+    <t t-name="travel_tax_free.FeedbackTaxfreeButton">
+        <t t-set="tfOrder" t-value="this.currentOrder"/>
+        <button t-if="tfOrder.get_taxfree_number()"
+                t-att-disabled="this.loading()"
+                t-attf-class="print-taxfree {{btnClass}}"
+                t-on-click.stop="() => this.click_print_taxfree()">
+            <i class="oi me-1" data-icon="print" role="img" aria-label="Imprimir Tax Free"/>
+            Imprimir Tax Free
+        </button>
+        <button t-elif="tfOrder.taxfree_pending or (tfOrder.is_to_taxfree() and !tfOrder.error_taxfree)"
+                disabled="disabled"
+                t-attf-class="print-taxfree {{btnClass}}">
+            <i class="oi me-1" data-icon="print" role="img" aria-label="Generando Tax Free"/>
+            Generando Tax Free…
+        </button>
+        <button t-elif="tfOrder.isToInvoice()"
+                t-att-disabled="this.loading()"
+                t-attf-class="create-taxfree {{btnClass}}"
+                t-on-click.stop="() => this.click_create_taxfree()">
+            <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free"/>
+            Crear Tax Free
+        </button>
+    </t>
+
     <t t-inherit="point_of_sale.FeedbackScreen" t-inherit-mode="extension">
         <!-- Pantalla ancha -->
         <xpath expr="//div[hasclass('desktop-format')]/button[hasclass('print-ticket-button')]" position="after">
-            <button t-if="this.currentOrder.get_taxfree_number()"
-                    t-att-disabled="this.loading()"
-                    class="print-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3"
-                    t-on-click.stop="() => this.click_print_taxfree()">
-                <i class="oi me-1" data-icon="print" role="img" aria-label="Imprimir Tax Free"/>
-                Imprimir Tax Free
-            </button>
-            <button t-elif="this.taxfreeBusy or (this.currentOrder.is_to_taxfree() and !this.currentOrder.error_taxfree)"
-                    disabled="disabled"
-                    class="print-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3">
-                <i class="oi me-1" data-icon="print" role="img" aria-label="Generando Tax Free"/>
-                Generando Tax Free…
-            </button>
-            <button t-elif="this.currentOrder.isToInvoice()"
-                    t-att-disabled="this.loading()"
-                    class="create-taxfree button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3"
-                    t-on-click.stop="() => this.click_create_taxfree()">
-                <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free"/>
-                Crear Tax Free
-            </button>
+            <t t-set="btnClass" t-value="'button btn btn-secondary btn-lg lh-lg text-truncate flex-basis-25 py-3 rounded-3'"/>
+            <t t-call="travel_tax_free.FeedbackTaxfreeButton"/>
         </xpath>
         <!-- Pantalla estrecha -->
         <xpath expr="//div[hasclass('mobile-format')]//button[hasclass('print-ticket-button')]" position="after">
-            <button t-if="this.currentOrder.get_taxfree_number()"
-                    t-att-disabled="this.loading()"
-                    class="print-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50"
-                    t-on-click.stop="() => this.click_print_taxfree()">
-                <i class="oi me-1" data-icon="print" role="img" aria-label="Imprimir Tax Free"/>
-                Imprimir Tax Free
-            </button>
-            <button t-elif="this.taxfreeBusy or (this.currentOrder.is_to_taxfree() and !this.currentOrder.error_taxfree)"
-                    disabled="disabled"
-                    class="print-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50">
-                <i class="oi me-1" data-icon="print" role="img" aria-label="Generando Tax Free"/>
-                Generando Tax Free…
-            </button>
-            <button t-elif="this.currentOrder.isToInvoice()"
-                    t-att-disabled="this.loading()"
-                    class="create-taxfree btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50"
-                    t-on-click.stop="() => this.click_create_taxfree()">
-                <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free"/>
-                Crear Tax Free
-            </button>
+            <t t-set="btnClass" t-value="'btn btn-secondary btn-lg lh-lg text-truncate flex-basis-50'"/>
+            <t t-call="travel_tax_free.FeedbackTaxfreeButton"/>
         </xpath>
     </t>
 

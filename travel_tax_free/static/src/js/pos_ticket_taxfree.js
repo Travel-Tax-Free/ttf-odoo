@@ -5,26 +5,25 @@ import { PartnerList } from "@point_of_sale/app/screens/partner_list/partner_lis
 import { ask, makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
-import { createTaxfree, printTaxfree } from "@travel_tax_free/js/taxfree_utils";
+import { createTaxfree, printTaxfree, taxfreeOrderId } from "@travel_tax_free/js/taxfree_utils";
 
 // Listado de pedidos del TPV: "Imprimir Tax Free" si el pedido ya lo tiene y
 // "Crear Tax Free" si no (facturando antes el pedido si hace falta).
 patch(TicketScreen.prototype, {
     get taxfreeAction() {
         const order = this.getSelectedOrder();
-        if (!order || typeof order.id !== "number" || order.taxfree_pending) return false;
+        if (!taxfreeOrderId(order) || order.taxfree_pending) return false;
         return order.get_taxfree_number() ? "print" : "create";
     },
 
     async click_print_taxfree() {
-        const order = this.getSelectedOrder();
-        await printTaxfree(this.env, order, order.id);
+        await printTaxfree(this.env, this.getSelectedOrder());
     },
 
     async click_create_taxfree() {
         const order = this.getSelectedOrder();
         if (!order.getPartner() && !(await this._selectTaxfreePartner(order))) return;
-        if (await createTaxfree(this.env, order, order.id)) {
+        if (await createTaxfree(this.env, order)) {
             // Refresca el pedido en el listado (factura y número de tax free).
             await this.pos.data.loadServerOrders([["id", "=", order.id]]);
         }

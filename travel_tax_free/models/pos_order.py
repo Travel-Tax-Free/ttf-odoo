@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 # TraveltaxFree 2026
-import base64
 import logging
 import time
 
@@ -83,11 +82,9 @@ class pos_order(models.Model):
         """Número y PDF del tax free del pedido. El PDF solo existe si se guardó
         como adjunto (Ajustes, "Adjuntar documento")."""
         invoice = self.browse(order_id).exists().account_move
-        # En Odoo 20 el adjunto no tiene datas: el contenido está en raw.
-        pdf = invoice.taxfree_id.raw
         return {
             'number': invoice.taxfree or False,
-            'pdf': base64.b64encode(pdf).decode() if pdf else False,
+            'pdf': invoice._taxfree_pdf(),
         }
 
     @api.model

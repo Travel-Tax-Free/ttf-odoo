@@ -45,13 +45,17 @@ class account_move(models.Model):
                 )
         return self._generate_code()
 
+    def _taxfree_pdf(self):
+        """PDF del tax free en base64, o False si no se guardó como adjunto.
+        En Odoo 20 el adjunto no tiene datas: el contenido está en raw."""
+        pdf = self.taxfree_id.raw
+        return base64.b64encode(pdf).decode() if pdf else False
+
     def generate_taxfree_from_invoice(self, pos=False):
         self.env.cr.execute('SELECT id FROM account_move WHERE id = %s FOR UPDATE', [self.id])
         self.invalidate_recordset(['taxfree', 'taxfree_id'])
         if self.taxfree:
-            # En Odoo 20 el adjunto no tiene datas: el contenido está en raw.
-            pdf = self.taxfree_id.raw
-            return {'code': '0000', 'number': self.taxfree, 'check': base64.b64encode(pdf).decode() if pdf else False}
+            return {'code': '0000', 'number': self.taxfree, 'check': self._taxfree_pdf()}
 
         response = TravelClient(self.env).generate_taxfree(self)
 

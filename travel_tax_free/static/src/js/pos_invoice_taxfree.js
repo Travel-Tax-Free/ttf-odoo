@@ -5,6 +5,7 @@ import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_valid
 import { patch } from "@web/core/utils/patch";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
+import { createTaxfree } from "@travel_tax_free/js/taxfree_utils";
 
 // Botones de la pantalla de pago
 patch(PaymentScreen.prototype, {
@@ -58,54 +59,15 @@ patch(OrderPaymentValidation.prototype, {
     },
 
     // Generar Tax Free, con el pedido y la factura ya creados. No se espera:
-    // la pantalla que sigue al pago sale enseguida y solo el botón
-    // "Imprimir Tax Free" espera a que termine (order.taxfree_promise).
+    // la pantalla que sigue al pago sale enseguida y muestra "Generando Tax
+    // Free…" mientras dura (order.taxfree_pending).
     async afterOrderValidation() {
         const result = await super.afterOrderValidation(...arguments);
 
         const order = this.order;
-        if (order?.is_to_taxfree() && !order.get_taxfree_number() && !order.taxfree_promise) {
-            order.taxfree_promise = this._generateTaxFree(order);
+        if (order?.is_to_taxfree() && !order.get_taxfree_number()) {
+            createTaxfree(this.pos.env, order, { block: false, download: false, invoice: false });
         }
         return result;
-    },
-
-    async _generateTaxFree(order) {
-        const orm = this.pos.env.services.orm;
-        let res = null;
-
-        // Mientras dura, ni el listado de pedidos ni la pantalla siguiente
-        // ofrecen "Crear Tax Free", para no pedir el mismo dos veces.
-        order.taxfree_pending = true;
-        try {
-            const orderId = (order.id && typeof order.id === "number" && order.id > 0)
-                ? order.id
-                : null;
-
-            res = orderId
-                ? await orm.call("pos.order", "generate_taxfree_from_order_id", [orderId])
-                : await orm.call("pos.order", "generate_taxfree_from_order_name", [order.name]);
-
-        } catch (e) {
-            res = { code: "EXCEPTION", msg: e.message || "Error de comunicación con el servidor Tax Free." };
-        } finally {
-            order.taxfree_pending = false;
-        }
-
-        if (res && res.code === "0000") {
-            order.set_taxfree_pdf(res.check);
-            order.set_taxfree_number(res.number);
-        } else {
-            const errorMsg = (res && res.msg)
-                ? String(res.msg).replace(/^'+|'+$/g, "").trim()
-                : "Error desconocido.";
-
-            order.error_taxfree = errorMsg;
-
-            this.pos.dialog.add(AlertDialog, {
-                title: _t("Error Tax Free"),
-                body: _t("Ha ocurrido un problema al crear el taxfree, por favor contacte con Travel Tax Free. Error: ") + errorMsg,
-            });
-        }
     },
 });

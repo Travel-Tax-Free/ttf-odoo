@@ -3,8 +3,8 @@
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 
-// Utilidades del tax free compartidas por el listado de pedidos (TicketScreen)
-// y la pantalla que sigue al pago (FeedbackScreen).
+// Utilidades del tax free compartidas por el alta automática al cobrar, el
+// listado de pedidos (TicketScreen) y la pantalla que sigue al pago (FeedbackScreen).
 
 export function showTaxfreeError(env, body) {
     env.services.dialog.add(AlertDialog, { title: _t("Error Tax Free"), body });
@@ -27,27 +27,47 @@ export function downloadPdf(env, pdfBase64, name) {
     }
 }
 
+/** Id del pedido en el servidor, o null si aún no se ha sincronizado. */
+export function taxfreeOrderId(order) {
+    const id = order?.id;
+    return typeof id === "number" && id > 0 ? id : null;
+}
+
 /**
- * Crea el tax free de un pedido ya pagado (facturándolo antes si hace falta),
- * con la pantalla bloqueada mientras dura. Si va bien, guarda número y PDF en
- * el pedido y descarga el PDF. Devuelve true si se ha creado.
+ * Crea el tax free de un pedido ya pagado. Sirve para el alta automática al
+ * cobrar y para los botones "Crear Tax Free". Mientras dura, el pedido queda
+ * con taxfree_pending: las pantallas no ofrecen crearlo y una segunda llamada
+ * no hace nada. Si va bien guarda número y PDF en el pedido; si no, guarda el
+ * error en error_taxfree y lo muestra. Devuelve true si se ha creado.
+ *
+ * Opciones:
+ * - block: bloquea la pantalla mientras dura (el alta automática no la bloquea).
+ * - download: descarga el PDF al terminar.
+ * - invoice: si el pedido no está facturado, lo factura antes. El alta
+ *   automática no lo hace: el pedido se factura al cobrar y el servidor espera
+ *   a que la factura exista.
  */
-export async function createTaxfree(env, order, orderId) {
-    // Una segunda pulsación, o el alta automática al cobrar aún en curso.
+export async function createTaxfree(env, order, { block = true, download = true, invoice = true } = {}) {
     if (order.taxfree_pending) return false;
     const { orm, ui } = env.services;
+    const orderId = taxfreeOrderId(order);
+    const method = invoice ? "create_taxfree_from_pos" : "generate_taxfree_from_order_id";
     let res = null;
     let msg = null;
     order.taxfree_pending = true;
-    ui.block({ message: _t("Generando el Tax Free, espere por favor...") });
+    if (block) {
+        ui.block({ message: _t("Generando el Tax Free, espere por favor...") });
+    }
     try {
         res = orderId
-            ? await orm.call("pos.order", "create_taxfree_from_pos", [orderId])
+            ? await orm.call("pos.order", method, [orderId])
             : await orm.call("pos.order", "generate_taxfree_from_order_name", [order.name]);
     } catch (e) {
         msg = errorMessage(e);
     } finally {
-        ui.unblock();
+        if (block) {
+            ui.unblock();
+        }
         order.taxfree_pending = false;
     }
 
@@ -56,12 +76,13 @@ export async function createTaxfree(env, order, orderId) {
         order.set_taxfree_number(res.number);
         order.error_taxfree = false;
         // Sin PDF si el tax free ya existía y no se guardó como adjunto.
-        if (res.check) {
+        if (download && res.check) {
             downloadPdf(env, res.check, res.number || order.name);
         }
         return true;
     }
     msg = msg || String(res?.msg || _t("Error desconocido.")).replace(/^'+|'+$/g, "").trim();
+    order.error_taxfree = msg;
     showTaxfreeError(
         env,
         _t("Ha ocurrido un problema al crear el taxfree, por favor contacte con Travel Tax Free. Error: ") + msg
@@ -73,7 +94,8 @@ export async function createTaxfree(env, order, orderId) {
  * Descarga el PDF del tax free: el que tiene el pedido en memoria o, si no,
  * el guardado en el servidor.
  */
-export async function printTaxfree(env, order, orderId) {
+export async function printTaxfree(env, order) {
+    const orderId = taxfreeOrderId(order);
     let pdf = order.get_taxfree_pdf();
     let number = order.get_taxfree_number();
     if (!pdf && orderId) {
