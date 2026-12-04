@@ -6,7 +6,10 @@
             <button t-if="taxfreeAction === 'print'"
                     class="control-button btn btn-light rounded-0 fw-bolder"
                     t-on-click="click_print_taxfree">
-                <i class="fa fa-print me-1"/>Imprimir Tax Free
+                <!-- Como los demás botones: icono y texto en línea; text-nowrap
+                     evita que "Tax Free" se parta si el botón se estrecha -->
+                <i class="fa fa-print me-1"/>
+                <span class="text-nowrap">Tax Free</span>
             </button>
             <button t-elif="taxfreeAction === 'create'"
                     class="control-button btn btn-light rounded-0 fw-bolder"
