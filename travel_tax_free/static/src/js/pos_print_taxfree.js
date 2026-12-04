@@ -1,9 +1,9 @@
 odoo.define("pos_taxfree.PosPrintTaxfree", function(require){
-    'use strict;'
+    'use strict';
 
-    const { _t } = require("web.core");
     const Registries = require('point_of_sale.Registries');
     const ReceiptScreen = require('point_of_sale.ReceiptScreen');
+    const { createTaxfree, printTaxfree } = require('pos_taxfree.taxfree_utils');
 
     const PosPrintTaxfree = (ReceiptScreen) =>
         class PosPrintTaxfree extends ReceiptScreen {
@@ -26,33 +26,14 @@ odoo.define("pos_taxfree.PosPrintTaxfree", function(require){
                 return this.order_name;
             }
 
-            click_print_taxfree() {
-                var order = this.currentOrder;
-                if (order.error_taxfree) {
-                    this.showPopup('ErrorPopup',{
-                        'title': _t('Error creating tax free'),
-                        'body': order.error_taxfree,
-                    });
-                } else if (!order.get_taxfree_pdf()) {
-                    this.showPopup('ErrorPopup',{
-                        'title': _t('Error creating tax free'),
-                        'body': _t('La factura se ha creado correctamente, pero ha habido un error inesperado creando tax free. Por favor, comuniquese con su central para la creación manual del tax free'),
-                    });
-                } else {
-                    const byteCharacters = atob(order.get_taxfree_pdf());
-                    const byteNumbers = new Array(byteCharacters.length);
-                    for (let i = 0; i < byteCharacters.length; i++) {
-                        byteNumbers[i] = byteCharacters.charCodeAt(i);
-                    }
-                    const byteArray = new Uint8Array(byteNumbers);
+            // Pedido facturado con tax free: lo descarga.
+            async click_print_taxfree() {
+                await printTaxfree(this, this.currentOrder, null);
+            }
 
-                    var blob = new Blob([byteArray], {type: 'application/pdf'});
-                    var link = document.createElement('a');
-                    link.href = window.URL.createObjectURL(blob);
-                    link.target = "_blank"
-                    link.download = order.get_taxfree_number()+".pdf";
-                    link.click();
-                }
+            // Pedido facturado sin tax free (también si el alta al cobrar falló).
+            async click_create_taxfree() {
+                await createTaxfree(this, this.currentOrder, null);
             }
         }
 

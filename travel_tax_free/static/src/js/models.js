@@ -72,6 +72,13 @@ odoo.define('pos_taxfree.models_final', function(require) {
             this.taxfree_pdf = this.taxfree_pdf || false;
             this.taxfree_number = this.taxfree_number || false;
             this.error_taxfree = this.error_taxfree || false;
+            // Hay un alta de tax free en curso: no se ofrece crearlo otra vez.
+            this.taxfree_pending = false;
+        }
+        init_from_JSON(json) {
+            super.init_from_JSON(...arguments);
+            // Lo manda el servidor en los pedidos del listado (_export_for_ui).
+            this.taxfree_number = json.taxfree_number || this.taxfree_number || false;
         }
         set_to_taxfree(val) { this.to_taxfree = val; }
         is_to_taxfree() { return this.to_taxfree; }
