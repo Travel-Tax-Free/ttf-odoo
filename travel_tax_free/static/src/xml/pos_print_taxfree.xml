@@ -11,7 +11,7 @@
                    title="Print Taxfree Button"/>
                 Imprimir Tax Free
             </button>
-            <button t-elif="currentOrder.is_to_invoice()"
+            <button t-elif="currentOrder.is_to_invoice() and !currentOrder.taxfree_pending"
                     class="button create_taxfree btn btn-lg btn-secondary w-100 py-3 mt-2"
                     t-on-click="click_create_taxfree">
                 <i class="fa fa-suitcase me-1" role="img" aria-label="Crear Tax Free" title="Crear Tax Free"/>

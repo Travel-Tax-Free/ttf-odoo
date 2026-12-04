@@ -33,9 +33,12 @@ export function downloadPdf(env, pdfBase64, name) {
  * el pedido y descarga el PDF. Devuelve true si se ha creado.
  */
 export async function createTaxfree(env, order, orderId) {
+    // Una segunda pulsación mientras se crea no hace nada.
+    if (order.taxfree_pending) return false;
     const { orm, ui } = env.services;
     let res = null;
     let msg = null;
+    order.taxfree_pending = true;
     ui.block({ message: _t("Generando el Tax Free, espere por favor...") });
     try {
         res = orderId
@@ -45,13 +48,17 @@ export async function createTaxfree(env, order, orderId) {
         msg = errorMessage(e);
     } finally {
         ui.unblock();
+        order.taxfree_pending = false;
     }
 
     if (res?.code === "0000") {
         order.set_taxfree_pdf(res.check);
         order.set_taxfree_number(res.number);
         order.error_taxfree = false;
-        downloadPdf(env, res.check, res.number || order.name);
+        // Sin PDF si el tax free ya existía y no se guardó como adjunto.
+        if (res.check) {
+            downloadPdf(env, res.check, res.number || order.name);
+        }
         return true;
     }
     msg = msg || String(res?.msg || _t("Error desconocido.")).replace(/^'+|'+$/g, "").trim();

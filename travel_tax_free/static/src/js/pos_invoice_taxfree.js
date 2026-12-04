@@ -40,9 +40,14 @@ patch(PaymentScreen.prototype, {
         // super.validateOrder ha cortado (pago incompleto, etc.), no hay
         // pedido en el servidor al que asociarlo.
         if (isTaxFree && order.finalized) {
-            const orm = this.env.services.orm;
+            const { orm, ui } = this.env.services;
             let res = null;
 
+            // Ya se ve el recibo: hasta que conteste Travel Tax Free (puede
+            // tardar varios segundos) se bloquea la pantalla y el recibo no
+            // ofrece "Crear Tax Free", para no pedir el mismo dos veces.
+            order.taxfree_pending = true;
+            ui.block({ message: _t("Generando el Tax Free, espere por favor...") });
             try {
                 // Odoo 17 guarda el id de servidor de cada pedido validado
                 // indexado por su nombre (pos_reference).
@@ -54,6 +59,9 @@ patch(PaymentScreen.prototype, {
 
             } catch (e) {
                 res = { code: "EXCEPTION", msg: e.message || "Error de comunicación con el servidor Tax Free." };
+            } finally {
+                ui.unblock();
+                order.taxfree_pending = false;
             }
 
             if (res && res.code === "0000") {

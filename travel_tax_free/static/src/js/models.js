@@ -10,6 +10,8 @@ patch(Order.prototype, {
         this.taxfree_pdf    = this.taxfree_pdf    || false;
         this.taxfree_number = this.taxfree_number || false;
         this.error_taxfree  = this.error_taxfree  || false;
+        // Hay un alta de tax free en curso: no se ofrece crearlo otra vez.
+        this.taxfree_pending = false;
     },
 
     set_partner(partner) {

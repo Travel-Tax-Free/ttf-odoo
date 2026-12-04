@@ -11,7 +11,7 @@ import { createTaxfree, printTaxfree } from "@travel_tax_free/js/taxfree_utils";
 patch(TicketScreen.prototype, {
     get taxfreeAction() {
         const order = this.getSelectedOrder();
-        if (!order?.backendId) return false;
+        if (!order?.backendId || order.taxfree_pending) return false;
         return order.get_taxfree_number() ? "print" : "create";
     },
 

@@ -45,6 +45,12 @@ class account_move(models.Model):
         return self._generate_code()
 
     def generate_taxfree_from_invoice(self, pos=False):
+        self.env.cr.execute('SELECT id FROM account_move WHERE id = %s FOR UPDATE', [self.id])
+        self.invalidate_recordset(['taxfree', 'taxfree_id'])
+        if self.taxfree:
+            pdf = self.taxfree_id.datas
+            return {'code': '0000', 'number': self.taxfree, 'check': pdf.decode() if pdf else False}
+
         response = TravelClient(self.env).generate_taxfree(self)
 
         if 'code' in response and response['code'] == '0000':

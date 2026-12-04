@@ -690,3 +690,19 @@ class TestTravelTaxFree(AccountTestInvoicingCommon):
                 if alta:
                     self._alta(invoice)
                 self.assertEqual(Order.get_taxfree_pdf(self._pos_order(invoice).id), expected)
+
+    ## TEST 31: Un solo tax free por factura
+    #Si la factura ya tiene tax free (segunda pulsación, alta automática del TPV en curso...), devuelve ese sin volver a llamar a la API
+    def test_31_no_repite_alta(self):
+        Order = self.env['pos.order']
+        for case, attach, pdf in [('con adjunto', 'True', PDF), ('sin adjunto', False, False)]:
+            with self.subTest(caso=case):
+                self._set_param('base.taxfree_attach', attach)
+                invoice = self._create_taxfree_invoice()
+                self._alta(invoice)
+                order = self._pos_order(invoice)
+                with self._mock_api({'number': 'TF-0002', 'check': PDF}) as mock:
+                    result = Order.create_taxfree_from_pos(order.id)
+                mock.assert_not_called()
+                self.assertEqual(result, {'code': '0000', 'number': 'TF-0001', 'check': pdf})
+                self.assertEqual(invoice.taxfree, 'TF-0001')
